@@ -87,7 +87,20 @@
 
     <div class="card" id="bestCard" hidden></div>
 
-    <button class="btn primary big" id="startQuizBtn">ابدأ الـ 50 سؤال</button>
+    <div class="watch-first" id="watchFirst">
+      <span class="wf-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </span>
+      <div class="wf-body">
+        <strong>شوف الفيديو الأول</strong>
+        <p>شوف الفيديو ده كويس وذاكر منه قبل ما تبدأ الاختبار، الأسئلة كلها من الشرح اللي فيه.</p>
+      </div>
+    </div>
+
+    <button class="btn primary big" id="startQuizBtn">ابدأ الاختبار</button>
     <p class="tiny">الأسئلة تدريب مش رسمية. تقدر تعيد الاختبار كذا مرة.</p>
   </section>
 
@@ -122,6 +135,7 @@
 </footer>
 
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

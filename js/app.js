@@ -79,9 +79,10 @@
             ? '<span class="occ-badge done">عديتها ✓</span>'
             : '<span class="occ-badge">جاهزة</span>')
         : '<span class="occ-badge">قريبًا</span>';
-      var mono = (o.name || '').replace(/^عامل\s+/, '').trim().charAt(0);
+      var icons = window.AG_ICONS || {};
+      var ico = icons[o.id] || '<span class="occ-ini">' + esc((o.name || '').replace(/^عامل\s+/, '').trim().charAt(0)) + '</span>';
       return '<li><button class="occ-item' + (ready ? '' : ' soon') + '" data-occ="' + esc(o.id) + '">' +
-        '<span class="occ-mono" aria-hidden="true">' + esc(mono) + '</span>' +
+        '<span class="occ-ico" aria-hidden="true">' + ico + '</span>' +
         '<span class="occ-main"><span class="occ-name">' + esc(o.name) + '</span>' +
         '<span class="occ-sub">' + esc(sub) + '</span></span>' + badge + '</button></li>';
     }).join('');
@@ -99,6 +100,7 @@
       ? 'الاختبار ' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال · بعد كل سؤال تعرف الإجابة الصح وليه'
       : 'أسئلة المهنة دي لسه بتتجهز. تقدر تتفرج على الفيديو دلوقتي.';
 
+    el('watchFirst').hidden = !occ.video;
     var vc = el('videoCard');
     if (occ.video) {
       vc.hidden = false;

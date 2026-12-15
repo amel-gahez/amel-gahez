@@ -111,12 +111,26 @@ h2{font-size:19px;margin:0 0 10px}
   box-shadow:0 2px 8px rgba(15,81,56,.05);
 }
 .occ-item:active{background:#F3F1E9}
-.occ-mono{
-  width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;
+.occ-ico{
+  width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;
   background:var(--gold-soft);color:var(--green);border:1px solid #EBD9AE;
-  font-weight:800;font-size:21px;line-height:1;
 }
-.occ-main{flex:1;min-width:0}
+.occ-ico svg{width:30px;height:30px;display:block}
+.occ-ini{font-weight:800;font-size:20px;line-height:1}
+
+.watch-first{
+  display:flex;gap:12px;align-items:flex-start;
+  background:#EAF3EE;border:2px solid var(--green);border-radius:var(--radius);
+  padding:14px 15px;margin:6px 0 12px;
+}
+.wf-ico{
+  flex:none;width:42px;height:42px;border-radius:50%;background:var(--green);color:#fff;
+  display:grid;place-items:center;
+}
+.wf-ico svg{width:24px;height:24px}
+.wf-body strong{display:block;font-size:17px;color:var(--green-dark);margin-bottom:3px}
+.wf-body p{margin:0;font-size:15px;color:#234238;line-height:1.6}
+.occ-main{flex:1;min-width:0;text-align:right}
 .occ-name{font-weight:700;display:block}
 .occ-sub{font-size:13.5px;color:var(--muted);display:block;margin-top:2px}
 .occ-badge{
