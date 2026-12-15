@@ -98,9 +98,11 @@
     var ready = occ.questions && occ.questions.length >= 10;
     el('occMeta').textContent = ready
       ? 'الاختبار ' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال · بعد كل سؤال تعرف الإجابة الصح وليه'
-      : 'أسئلة المهنة دي لسه بتتجهز. تقدر تتفرج على الفيديو دلوقتي.';
+      : '';
+    if (!occ.video) {
+      el('occMeta').textContent += ' · فيديو المهنة لسه مش منشور على القناة';
+    }
 
-    el('watchFirst').hidden = !occ.video;
     var vc = el('videoCard');
     if (occ.video) {
       vc.hidden = false;
@@ -124,8 +126,12 @@
     }
 
     var startBtn = el('startQuizBtn');
+    startBtn.hidden = !ready;
     startBtn.disabled = !ready;
-    startBtn.textContent = ready ? 'ابدأ الاختبار (' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال)' : 'الأسئلة لسه بتتجهز';
+    startBtn.textContent = ready ? 'ابدأ الاختبار (' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال)' : '';
+    el('soonNote').hidden = ready;
+    el('quizNote').hidden = !ready;
+    el('watchFirst').hidden = !occ.video || !ready;
     show('occupation');
   }
 

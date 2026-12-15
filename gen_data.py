@@ -32,17 +32,47 @@ META = {
     'حداد': ('haddad', '🔨', ['حدادة', 'حدايد'], 'iGDU8JY13H0'),
     'خياط ملابس رجالية': ('khiyat', '🧵', ['خياط', 'خياطة', 'تفصيل'], 'VbSqwe5-2-g'),
     'فني تكييف وتبريد': ('takyeef', '❄️', ['تكييف', 'تبريد', 'HVAC'], 'mjyzmmaHjGE'),
-    'مليس': ('mallees', '🪣', ['مليس', 'مبيض محارة', 'محارة'], None),
-    'جزار': ('jazzar', '🥩', ['جزارة', 'لحوم'], None),
 }
 
 # ترتيب العرض: الأكثر مشاهدة على القناة الأول
 ORDER = ['tahmil', 'tabia', 'zarai', 'inshaat', 'warsha', 'tanzif', 'hallaq', 'tasnee',
          'matbakh', 'sayeq', 'makhzan', 'bina', 'tahee', 'mudeef', 'malasqat', 'kahraba',
          'najjar', 'sabak', 'mekaniki', 'muballet', 'laham', 'kahraba-sayarat', 'khabbaz',
-         'dehan', 'haddad', 'khiyat', 'takyeef', 'mallees', 'jazzar']
+         'dehan', 'haddad', 'khiyat', 'takyeef']
+
+# تاريخ النشر على القناة (من صفحة القناة) + ترتيب الفيديو في التاب: القائمة بتترتب بالأحدث نشرًا
+PUBLISHED = {
+    'tahmil': ('2026-11-29', 28),
+    'tabia': ('2026-12-04', 23),
+    'inshaat': ('2026-12-01', 26),
+    'warsha': ('2026-12-05', 21),
+    'tanzif': ('2026-11-29', 27),
+    'hallaq': ('2026-12-07', 16),
+    'tasnee': ('2026-12-06', 19),
+    'matbakh': ('2026-12-07', 18),
+    'makhzan': ('2026-12-02', 25),
+    'tahee': ('2026-12-08', 13),
+    'mudeef': ('2026-12-05', 22),
+    'malasqat': ('2026-12-06', 20),
+    'kahraba': ('2026-12-10', 10),
+    'najjar': ('2026-12-09', 12),
+    'sabak': ('2026-12-08', 14),
+    'mekaniki': ('2026-12-12', 6),
+    'muballet': ('2026-12-13', 4),
+    'laham': ('2026-12-11', 9),
+    'kahraba-sayarat': ('2026-12-13', 5),
+    'khabbaz': ('2026-12-11', 8),
+    'dehan': ('2026-12-14', 2),
+    'haddad': ('2026-12-11', 7),
+    'khiyat': ('2026-12-14', 0),
+    'takyeef': ('2026-12-14', 1),
+    'zarai': ('2026-11-29', 29),
+    'sayeq': ('2026-12-07', 17),
+    'bina': ('2026-12-03', 24),
+}
 
 # مهن ليها فيديو على القناة وبنك أسئلة لسه ما اتجهزش
+# NOTE: جزار اتشالت من القائمة بقرار محمد 15 ديسمبر 2026 لحد ما الفيديو بتاعها ينشر.
 SOON = [
     ('zarai', 'عامل زراعي', '🌱', ['زراعي', 'زراعة'], 'cYcWsl9Ka6s',
      'الفحص المهني عامل زراعي في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية'),
@@ -135,8 +165,14 @@ for oid, name, emoji, aliases, vid, title in SOON:
     })
 
 # المهن الجاهزة الأول، واللي أسئلتها لسه بتتجهز في الآخر
-occs.sort(key=lambda o: (0 if len(o['questions']) >= 10 else 1,
-                         ORDER.index(o['id']) if o['id'] in ORDER else 999))
+for o in occs:
+    d = PUBLISHED.get(o['id'])
+    o['published'] = d[0] if d else None
+    o['_pos'] = d[1] if d else 999
+# الأحدث نشرًا الأول، ولو نفس اليوم نرتب زي ترتيب القناة
+occs.sort(key=lambda o: (o['published'] or '', -o['_pos']), reverse=True)
+for o in occs:
+    o.pop('_pos', None)
 
 payload = {'updated': '2025-12-15', 'channel': 'https://www.youtube.com/@AmelGahez',
            'occupations': occs}

@@ -17,6 +17,7 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
   font-family:"Segoe UI","Noto Kufi Arabic","Cairo",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
@@ -156,6 +157,14 @@ h2{font-size:19px;margin:0 0 10px}
 .video-body{padding:12px 14px 14px;display:grid;gap:4px}
 .video-label{font-size:13px;color:var(--gold);font-weight:700}
 .video-title{font-size:15px;color:var(--ink);line-height:1.5}
+
+/* ---------- مهنة ليها فيديو والأسئلة لسه بتتجهز ---------- */
+.soon-note{
+  display:grid;gap:4px;background:var(--gold-soft);border:2px solid #E8C77A;
+  border-radius:var(--radius);padding:14px 16px;margin:6px 0 12px;
+}
+.soon-note strong{font-size:17px;color:#7A4B00}
+.soon-note span{font-size:15px;color:#6B4A10;line-height:1.6}
 
 /* ---------- quiz ---------- */
 .quiz-top{position:sticky;top:56px;background:var(--cream);padding:6px 0 10px;z-index:5}

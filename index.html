@@ -63,7 +63,7 @@
   <!-- 2) اختيار المهنة -->
   <section class="screen" id="screen-occupations" hidden>
     <h1 class="screen-title">اختار مهنتك</h1>
-    <p class="muted">كل مهنة فيها 50 سؤال تدريب وفيديو شرح.</p>
+    <p class="muted">فيديو شرح لكل مهنة، و50 سؤال تدريب.</p>
     <input type="search" id="occSearch" class="search" placeholder="دوّر على مهنتك…" autocomplete="off" aria-label="بحث في المهن">
     <ul class="occ-list" id="occList"></ul>
     <p class="tiny" id="occFoot"></p>
@@ -87,6 +87,11 @@
 
     <div class="card" id="bestCard" hidden></div>
 
+    <div class="soon-note" id="soonNote" hidden>
+      <strong>الأسئلة لسه بتتجهز</strong>
+      <span>شوف الفيديو دلوقتي، وأول ما الأسئلة تنزل هتلاقيها هنا.</span>
+    </div>
+
     <div class="watch-first" id="watchFirst">
       <span class="wf-ico" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -101,7 +106,7 @@
     </div>
 
     <button class="btn primary big" id="startQuizBtn">ابدأ الاختبار</button>
-    <p class="tiny">الأسئلة تدريب مش رسمية. تقدر تعيد الاختبار كذا مرة.</p>
+    <p class="tiny" id="quizNote">الأسئلة تدريب مش رسمية. تقدر تعيد الاختبار كذا مرة.</p>
   </section>
 
   <!-- 4) الاختبار -->
