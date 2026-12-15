@@ -221,3 +221,8 @@ a{color:var(--green)}
   background:none;border:none;font-family:inherit;font-size:14.5px;color:var(--muted);
   padding:6px;text-decoration:underline;cursor:pointer;
 }
+
+.extra-note{
+  display:inline-block;margin:-6px 0 14px;padding:5px 10px;border-radius:999px;
+  background:var(--gold-soft);color:#7A4B00;border:1px solid #EBD9AE;font-size:13px;
+}

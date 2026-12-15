@@ -136,7 +136,7 @@
       var idxs = shuffle(q.o.map(function (_, i) { return i; }));
       var opts = idxs.map(function (i) { return q.o[i]; });
       var correct = idxs.indexOf(q.c);
-      return { q: q.q, o: opts, c: correct, why: q.why || '' };
+      return { q: q.q, o: opts, c: correct, why: q.why || '', extra: !!q.extra };
     });
     state.idx = 0;
     state.answers = [];
@@ -153,6 +153,7 @@
     var right = state.answers.filter(function (a) { return a.correct; }).length;
     el('qScore').textContent = 'صح: ' + ar(right);
     el('qText').textContent = q.q;
+    el('qExtra').hidden = !q.extra;
 
     var letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
     el('qOptions').innerHTML = q.o.map(function (opt, i) {

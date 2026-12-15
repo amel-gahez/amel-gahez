@@ -52,6 +52,22 @@ SOON = [
      'الفحص المهني سائق خاص في السعودية 2026 | التفويض والرخصة وكل حاجة عن المهنة'),
 ]
 
+
+# سؤال إضافي لسباك (باتفاق محمد، 15 ديسمبر 2026): بنك سباك الأصلي فيه 49 سؤال،
+# والسؤال ده مكتوب بنفس أسلوب البنك عشان يكمّل 50، ومعلّم في البرنامج إنه إضافي.
+EXTRA = {
+    'سباك': [{
+        'q': 'المحبس الرئيسي للمياه في البيت وظيفته إيه؟',
+        'o': ['يقفل المياه عن البيت كله وقت الإصلاح أو الطوارئ',
+              'يزوّد ضغط المياه في المواسير',
+              'يسخّن المياه قبل ما تدخل الخلاط',
+              'ينضف المياه من الشوائب والصدأ'],
+        'c': 0,
+        'why': 'المحبس الرئيسي بيقطع المياه عن البيت كله، وده أول حاجة تقفلها لو فيه تسريب أو هتفك حنفية، عشان تشتغل وإنت مطمّن.',
+        'extra': True,
+    }],
+}
+
 TITLES = {
     'OOkn7EyhKw4': 'الفحص المهني عامل تحميل وتنزيل في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
     '9utHUSeYeoQ': 'الفحص المهني عامل تعبئة وتغليف في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
@@ -94,6 +110,9 @@ for name, (oid, emoji, aliases, vid) in META.items():
         if not (0 <= q['correct'] < len(opts)):
             continue
         qs.append({'q': q['q'].strip(), 'o': opts, 'c': q['correct'], 'why': (q.get('why') or '').strip()})
+    for ex in EXTRA.get(name, []):
+        if len(qs) < 50 and all(ex['q'] != x['q'] for x in qs):
+            qs.append({'q': ex['q'], 'o': ex['o'], 'c': ex['c'], 'why': ex['why'], 'extra': True})
     occs.append({
         'id': oid,
         'name': name,
@@ -106,6 +125,9 @@ for name, (oid, emoji, aliases, vid) in META.items():
     })
 
 for oid, name, emoji, aliases, vid, title in SOON:
+    for ex in EXTRA.get(name, []):
+        if len(qs) < 50 and all(ex['q'] != x['q'] for x in qs):
+            qs.append({'q': ex['q'], 'o': ex['o'], 'c': ex['c'], 'why': ex['why'], 'extra': True})
     occs.append({
         'id': oid, 'name': name, 'emoji': emoji, 'aliases': aliases,
         'video': 'https://www.youtube.com/watch?v=' + vid, 'videoId': vid,
