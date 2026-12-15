@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5138">
+<meta name="description" content="تدريب على الفحص المهني السعودي: 50 سؤال في مهنتك بالإجابات والشرح، وفيديو المهنة. أسئلة تدريب مش رسمية.">
+<title>عامل جاهز — تدريب الفحص المهني</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="عامل جاهز">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" class="brand-logo">
+    <span class="brand-name">عامل جاهز</span>
+  </div>
+  <button class="back-btn" id="backBtn" hidden>رجوع</button>
+</header>
+
+<main id="app">
+
+  <!-- 1) شاشة الترحيب والتنويه -->
+  <section class="screen" id="screen-welcome">
+    <div class="hero">
+      <img src="icons/icon-192.png" alt="شعار عامل جاهز" class="hero-logo">
+      <h1>أهلاً بيك يا صاحبي</h1>
+      <p class="lead">اتدرّب على أسئلة الفحص المهني في مهنتك، سؤال ورا سؤال، وبعد كل سؤال تعرف الإجابة الصح وليه.</p>
+    </div>
+
+    <div class="notice" role="note">
+      <div class="notice-head">
+        <span class="notice-icon" aria-hidden="true">⚠️</span>
+        <strong>اقرا ده الأول</strong>
+      </div>
+      <ul>
+        <li>الأسئلة اللي في البرنامج <b>تدريب وتعرّف على شكل الاختبار</b>، ومش أسئلة الاختبار الرسمي.</li>
+        <li>البرنامج مش بيصدر شهادة، ومش تابع لأي جهة حكومية، والنتيجة هنا للتدريب بس.</li>
+        <li>الاختبار الحقيقي ورسومه ومواعيده بتتحدد من المنصة الرسمية.</li>
+      </ul>
+    </div>
+
+    <div class="card how">
+      <h2>إزاي بنشتغل</h2>
+      <ol>
+        <li>اختار مهنتك.</li>
+        <li>اتفرّج على فيديو المهنة لو حبيت.</li>
+        <li>حلّ 50 سؤال، وبعد كل سؤال تشوف الصح وليه.</li>
+        <li>شوف نتيجتك، واعرف بالظبط إيه اللي محتاج تراجعه.</li>
+      </ol>
+    </div>
+
+    <button class="btn primary big" id="startBtn">يلا نبدأ</button>
+    <p class="tiny" id="welcomeCount"></p>
+  </section>
+
+  <!-- 2) اختيار المهنة -->
+  <section class="screen" id="screen-occupations" hidden>
+    <h1 class="screen-title">اختار مهنتك</h1>
+    <p class="muted">كل مهنة فيها 50 سؤال تدريب وفيديو شرح.</p>
+    <input type="search" id="occSearch" class="search" placeholder="دوّر على مهنتك…" autocomplete="off" aria-label="بحث في المهن">
+    <ul class="occ-list" id="occList"></ul>
+    <p class="tiny" id="occFoot"></p>
+  </section>
+
+  <!-- 3) صفحة المهنة: الفيديو + بدء الاختبار -->
+  <section class="screen" id="screen-occupation" hidden>
+    <h1 class="screen-title" id="occTitle"></h1>
+    <p class="muted" id="occMeta"></p>
+
+    <a class="video-card" id="videoCard" target="_blank" rel="noopener">
+      <div class="video-thumb">
+        <img id="videoThumb" alt="" loading="lazy">
+        <span class="play" aria-hidden="true">▶</span>
+      </div>
+      <div class="video-body">
+        <span class="video-label">فيديو المهنة على يوتيوب</span>
+        <span class="video-title" id="videoTitle"></span>
+      </div>
+    </a>
+
+    <div class="card" id="bestCard" hidden></div>
+
+    <button class="btn primary big" id="startQuizBtn">ابدأ الـ 50 سؤال</button>
+    <p class="tiny">الأسئلة تدريب مش رسمية. تقدر تعيد الاختبار كذا مرة.</p>
+  </section>
+
+  <!-- 4) الاختبار -->
+  <section class="screen" id="screen-quiz" hidden>
+    <div class="quiz-top">
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="quiz-count"><span id="qCounter"></span><span id="qScore"></span></div>
+    </div>
+    <h2 class="question" id="qText"></h2>
+    <div class="options" id="qOptions"></div>
+    <div class="review" id="qReview" hidden>
+      <div class="review-head" id="reviewHead"></div>
+      <div class="review-why" id="reviewWhy"></div>
+    </div>
+    <div class="quiz-actions">
+      <button class="btn primary big" id="nextBtn" hidden>السؤال اللي بعده</button>
+      <button class="quit" id="quitBtn">اطلع من الاختبار</button>
+    </div>
+  </section>
+
+  <!-- 5) النتيجة -->
+  <section class="screen" id="screen-result" hidden>
+    <div id="resultBody"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>عامل جاهز — قناة تدريب مستقلة. الأسئلة من إعدادنا للتدريب ومش أسئلة الاختبار الرسمي.</p>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

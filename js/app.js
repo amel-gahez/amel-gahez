@@ -1,0 +1,319 @@
+(function () {
+  'use strict';
+
+  var DATA = window.DATA || { occupations: [] };
+  var PASS_RATIO = 0.7;          // 35 من 50
+  var QUESTIONS_PER_TEST = 50;
+
+  var state = {
+    screen: 'welcome',
+    occ: null,
+    qs: [],
+    idx: 0,
+    answers: [],
+    answered: false
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var app = el('app');
+
+  /* ---------------- helpers ---------------- */
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  // أرقام لاتينية (50 مش ٥٠): أوضح على الموبايل ومفيش أي احتمال إنها تظهر مقلوبة
+  function ar(n) { return String(n); }
+
+  function bestOf(id) {
+    var v = parseInt(localStorage.getItem('ag.best.' + id) || '0', 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function setBest(id, score) {
+    if (score > bestOf(id)) localStorage.setItem('ag.best.' + id, String(score));
+  }
+
+  function show(name) {
+    state.screen = name;
+    ['welcome', 'occupations', 'occupation', 'quiz', 'result'].forEach(function (s) {
+      el('screen-' + s).hidden = (s !== name);
+    });
+    el('backBtn').hidden = (name === 'welcome');
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- welcome ---------------- */
+  function initWelcome() {
+    var ready = DATA.occupations.filter(function (o) { return o.questions && o.questions.length >= 10; });
+    var total = ready.reduce(function (s, o) { return s + Math.min(QUESTIONS_PER_TEST, o.questions.length); }, 0);
+    el('welcomeCount').textContent = ar(ready.length) + ' مهنة جاهزة، و' + ar(total) + ' سؤال تدريب في البرنامج.';
+  }
+
+  /* ---------------- occupation list ---------------- */
+  function renderOccList(filter) {
+    var list = el('occList');
+    var q = (filter || '').trim();
+    var items = DATA.occupations.filter(function (o) {
+      if (!q) return true;
+      return (o.name + ' ' + (o.aliases || []).join(' ')).indexOf(q) !== -1;
+    });
+    if (!items.length) {
+      list.innerHTML = '<li class="card">مفيش مهنة بالاسم ده. جرّب اسم تاني، أو اكتب اسم المهنة زي ما هي في التأشيرة.</li>';
+      return;
+    }
+    list.innerHTML = items.map(function (o) {
+      var ready = o.questions && o.questions.length >= 10;
+      var best = bestOf(o.id);
+      var sub = ready ? (ar(Math.min(QUESTIONS_PER_TEST, o.questions.length)) + ' سؤال تدريب' + (best ? ' · أحسن نتيجة ' + ar(best) + '/' + ar(QUESTIONS_PER_TEST) : '')) : 'الأسئلة لسه بتتجهز';
+      var badge = ready
+        ? (best >= Math.round(PASS_RATIO * QUESTIONS_PER_TEST)
+            ? '<span class="occ-badge done">عديتها ✓</span>'
+            : '<span class="occ-badge">جاهزة</span>')
+        : '<span class="occ-badge">قريبًا</span>';
+      var mono = (o.name || '').replace(/^عامل\s+/, '').trim().charAt(0);
+      return '<li><button class="occ-item' + (ready ? '' : ' soon') + '" data-occ="' + esc(o.id) + '">' +
+        '<span class="occ-mono" aria-hidden="true">' + esc(mono) + '</span>' +
+        '<span class="occ-main"><span class="occ-name">' + esc(o.name) + '</span>' +
+        '<span class="occ-sub">' + esc(sub) + '</span></span>' + badge + '</button></li>';
+    }).join('');
+  }
+
+  /* ---------------- occupation screen ---------------- */
+  function openOccupation(id) {
+    var occ = DATA.occupations.filter(function (o) { return o.id === id; })[0];
+    if (!occ) return;
+    state.occ = occ;
+    el('occTitle').textContent = occ.name;
+
+    var ready = occ.questions && occ.questions.length >= 10;
+    el('occMeta').textContent = ready
+      ? 'الاختبار ' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال · بعد كل سؤال تعرف الإجابة الصح وليه'
+      : 'أسئلة المهنة دي لسه بتتجهز. تقدر تتفرج على الفيديو دلوقتي.';
+
+    var vc = el('videoCard');
+    if (occ.video) {
+      vc.hidden = false;
+      vc.href = occ.video;
+      el('videoThumb').src = 'https://i.ytimg.com/vi/' + occ.videoId + '/hqdefault.jpg';
+      el('videoThumb').alt = 'صورة فيديو ' + occ.name;
+      el('videoTitle').textContent = occ.videoTitle || ('فيديو ' + occ.name);
+    } else {
+      vc.hidden = true;
+    }
+
+    var best = bestOf(occ.id);
+    var bc = el('bestCard');
+    if (best) {
+      bc.hidden = false;
+      bc.innerHTML = '<h2>أحسن نتيجة ليك</h2><p style="margin:0"><b style="font-size:22px;color:var(--green)">' +
+        ar(best) + ' من ' + ar(QUESTIONS_PER_TEST) + '</b> · ' +
+        (best >= Math.round(PASS_RATIO * QUESTIONS_PER_TEST) ? 'عديت التدريب ✓' : 'محتاج مراجعة') + '</p>';
+    } else {
+      bc.hidden = true;
+    }
+
+    var startBtn = el('startQuizBtn');
+    startBtn.disabled = !ready;
+    startBtn.textContent = ready ? 'ابدأ الاختبار (' + ar(Math.min(QUESTIONS_PER_TEST, occ.questions.length)) + ' سؤال)' : 'الأسئلة لسه بتتجهز';
+    show('occupation');
+  }
+
+  /* ---------------- quiz ---------------- */
+  function startQuiz() {
+    var occ = state.occ;
+    if (!occ) return;
+    var pool = shuffle(occ.questions).slice(0, QUESTIONS_PER_TEST);
+    state.qs = pool.map(function (q) {
+      var idxs = shuffle(q.o.map(function (_, i) { return i; }));
+      var opts = idxs.map(function (i) { return q.o[i]; });
+      var correct = idxs.indexOf(q.c);
+      return { q: q.q, o: opts, c: correct, why: q.why || '' };
+    });
+    state.idx = 0;
+    state.answers = [];
+    show('quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    var q = state.qs[state.idx];
+    state.answered = false;
+
+    el('progressFill').style.width = ((state.idx) / state.qs.length * 100) + '%';
+    el('qCounter').textContent = 'سؤال ' + ar(state.idx + 1) + ' من ' + ar(state.qs.length);
+    var right = state.answers.filter(function (a) { return a.correct; }).length;
+    el('qScore').textContent = 'صح: ' + ar(right);
+    el('qText').textContent = q.q;
+
+    var letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+    el('qOptions').innerHTML = q.o.map(function (opt, i) {
+      return '<button class="option" data-i="' + i + '">' +
+        '<span class="mark">' + letters[i] + '</span><span>' + esc(opt) + '</span></button>';
+    }).join('');
+
+    el('qReview').hidden = true;
+    el('nextBtn').hidden = true;
+    el('nextBtn').textContent = (state.idx === state.qs.length - 1) ? 'شوف نتيجتك' : 'السؤال اللي بعده';
+    el('quitBtn').hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function answer(i) {
+    if (state.answered) return;
+    state.answered = true;
+    var q = state.qs[state.idx];
+    var correct = (i === q.c);
+    state.answers.push({ i: i, c: q.c, correct: correct, q: q.q, o: q.o, why: q.why });
+
+    var buttons = el('qOptions').querySelectorAll('.option');
+    Array.prototype.forEach.call(buttons, function (b) {
+      var bi = parseInt(b.getAttribute('data-i'), 10);
+      b.classList.add('locked');
+      if (bi === q.c) b.classList.add('right');
+      if (bi === i && !correct) b.classList.add('wrong');
+      if (bi === i) b.classList.add('chosen');
+    });
+
+    var head = el('reviewHead');
+    head.className = 'review-head ' + (correct ? 'ok' : 'bad');
+    head.textContent = correct ? 'إجابة صح ✓' : 'إجابة غلط ✕ · الصح: ' + ['أ', 'ب', 'ج', 'د', 'هـ'][q.c];
+    el('reviewWhy').textContent = q.why || '';
+    el('qReview').hidden = false;
+    el('nextBtn').hidden = false;
+
+    var right = state.answers.filter(function (a) { return a.correct; }).length;
+    el('qScore').textContent = 'صح: ' + ar(right);
+    el('nextBtn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function next() {
+    if (state.idx < state.qs.length - 1) {
+      state.idx++;
+      renderQuestion();
+    } else {
+      finish();
+    }
+  }
+
+  /* ---------------- result ---------------- */
+  function finish() {
+    var total = state.qs.length;
+    var score = state.answers.filter(function (a) { return a.correct; }).length;
+    var passMark = Math.round(PASS_RATIO * total);
+    var passed = score >= passMark;
+    var mistakes = state.answers.filter(function (a) { return !a.correct; });
+    setBest(state.occ.id, score);
+
+    var letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+    var html = '';
+
+    html += '<div class="result-hero">' +
+      '<div class="result-badge ' + (passed ? 'pass celebrate' : 'fail') + '">' + (passed ? '✓' : '!') + '</div>' +
+      '<p class="result-score ' + (passed ? '' : 'fail') + '">' + ar(score) + ' من ' + ar(total) + '</p>' +
+      '<p class="result-sub">' + (passed
+        ? 'عديت التدريب في ' + esc(state.occ.name) + '. لو عايز تتطمن أكتر، راجع النقط اللي تحت وبعدين جرّب تاني.'
+        : 'لسه محتاج مراجعة في ' + esc(state.occ.name) + '. شوف أخطاءك تحت، وارجع للفيديو، وبعدين جرّب تاني.') + '</p>' +
+      '</div>';
+
+    html += '<div class="card"><h2>إيه معنى النتيجة دي</h2>' +
+      '<p style="margin:0" class="tiny">النجاح في التدريب عندنا ' + ar(passMark) + ' من ' + ar(total) +
+      ' (٧٠ بالميّة). ده رقم تدريبي احنا حاطينه، ومش معناه إنك عديت الاختبار الرسمي أو إنك رسبت فيه. ' +
+      'النتيجة الحقيقية بتيجي من الجهة الرسمية بس.</p></div>';
+
+    if (mistakes.length) {
+      html += '<h2 style="margin-top:20px">الأخطاء (' + ar(mistakes.length) + ')</h2>';
+      html += mistakes.map(function (a, k) {
+        return '<div class="mistake">' +
+          '<p class="mistake-q">' + ar(k + 1) + '. ' + esc(a.q) + '</p>' +
+          '<p class="mistake-line your"><span class="lbl">إجابتك:</span> ' + esc(a.o[a.i]) + '</p>' +
+          '<p class="mistake-line correct"><span class="lbl">الصح:</span> ' + esc(a.o[a.c]) + '</p>' +
+          (a.why ? '<div class="mistake-why">' + esc(a.why) + '</div>' : '') +
+          '</div>';
+      }).join('');
+    }
+
+    var points = mistakes.slice(0, 8).map(function (a) { return a.o[a.c]; });
+    html += '<div class="card"><h2>' + (mistakes.length ? 'راجع النقط دي قبل ما تعيد' : 'خطوات تثبيت') + '</h2>' +
+      (points.length
+        ? '<ul class="review-points">' + points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'
+        : '<p style="margin:0">كل الأسئلة صح. راجع الفيديو مرة سريعة، وجرّب تاني عشان تثبّت.</p>') +
+      (state.occ.video ? '<p style="margin:12px 0 0"><a class="ylink" href="' + esc(state.occ.video) + '" target="_blank" rel="noopener">▶ اتفرج على فيديو ' + esc(state.occ.name) + ' على يوتيوب</a></p>' : '') +
+      '</div>';
+
+    html += '<div class="quiz-actions">' +
+      '<button class="btn primary big" id="retryBtn">جرّب تاني</button>' +
+      '<button class="btn ghost" id="otherOccBtn">اختار مهنة تانية</button>' +
+      '</div>';
+
+    el('resultBody').innerHTML = html;
+    show('result');
+    if (passed) confetti();
+
+    el('retryBtn').onclick = startQuiz;
+    el('otherOccBtn').onclick = function () { show('occupations'); renderOccList(''); };
+  }
+
+  function confetti() {
+    var wrap = document.createElement('div');
+    wrap.className = 'confetti';
+    var colors = ['#E8A72B', '#0F5138', '#1B7F4B', '#FBF0D6', '#0B2436'];
+    for (var i = 0; i < 60; i++) {
+      var p = document.createElement('i');
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+      p.style.animationDelay = (Math.random() * 0.5) + 's';
+      wrap.appendChild(p);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(function () { wrap.remove(); }, 4000);
+  }
+
+  /* ---------------- wiring ---------------- */
+  el('startBtn').onclick = function () { show('occupations'); renderOccList(''); };
+  el('backBtn').onclick = function () {
+    if (state.screen === 'occupation' || state.screen === 'occupations') { show('welcome'); }
+    else if (state.screen === 'quiz') { confirmQuit(); }
+    else if (state.screen === 'result') { show('occupations'); renderOccList(''); }
+  };
+  el('occList').addEventListener('click', function (e) {
+    var btn = e.target.closest('.occ-item');
+    if (btn) openOccupation(btn.getAttribute('data-occ'));
+  });
+  el('occSearch').addEventListener('input', function (e) { renderOccList(e.target.value); });
+  el('startQuizBtn').onclick = startQuiz;
+  el('qOptions').addEventListener('click', function (e) {
+    var btn = e.target.closest('.option');
+    if (btn) answer(parseInt(btn.getAttribute('data-i'), 10));
+  });
+  el('nextBtn').onclick = next;
+  el('quitBtn').onclick = confirmQuit;
+
+  function confirmQuit() {
+    if (window.confirm('تطلع من الاختبار؟ إجاباتك هتضيع.')) {
+      show('occupation');
+    }
+  }
+
+  initWelcome();
+  show('welcome');
+
+  // hook صغير للتشخيص والتجربة الآلية (مش بيأثر على الاستخدام)
+  window.__AG = { state: state, startQuiz: startQuiz, openOccupation: openOccupation };
+
+  /* ---------------- PWA ---------------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();

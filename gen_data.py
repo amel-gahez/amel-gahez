@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""يبني js/data.js من بنوك الأسئلة المستخرجة من حزم القناة (/tmp/dataset.json)."""
+import json, io, os
+
+SRC = '/tmp/dataset.json'
+OUT = '/downloads/amel-gahez-app/js/data.js'
+
+# name -> (id, emoji, aliases, videoId)
+META = {
+    'عامل تحميل وتنزيل': ('tahmil', '🏋️', ['تحميل', 'تنزيل', 'عمالة'], 'OOkn7EyhKw4'),
+    'عامل تعبئة وتغليف': ('tabia', '📦', ['تعبئة', 'تغليف', 'باكدج'], '9utHUSeYeoQ'),
+    'عامل إنشاءات': ('inshaat', '🧱', ['إنشاءات', 'مباني'], 'y7hi94HjTog'),
+    'عامل ورشة': ('warsha', '🔧', ['ورشة', 'ورش'], 'xR6zZAz6IrI'),
+    'عامل تنظيف مكاتب ومنشآت': ('tanzif', '🧽', ['تنظيف', 'نظافة', 'مكاتب'], 'XsXdNTQ7JLs'),
+    'حلاق': ('hallaq', '✂️', ['حلاقة', 'باربر'], 'YbNFlxOe9bo'),
+    'عامل تصنيع': ('tasnee', '🏭', ['تصنيع', 'مصنع'], 'Jg0YqrEt0aM'),
+    'عامل مطبخ': ('matbakh', '🍳', ['مطبخ', 'مطاعم'], 'kmDpOZfoay8'),
+    'عامل مخزن': ('makhzan', '🏬', ['مخزن', 'أمين مخزن', 'مستودع'], 'bc2fUFe2do8'),
+    'طاهي': ('tahee', '👨‍🍳', ['طباخ', 'شيف'], 'QDdPLywrQz4'),
+    'مضيف مطعم': ('mudeef', '🍽️', ['مضيف', 'مطعم', 'ويتر'], 'eEghhKXpv3E'),
+    'عامل وضع ملصقات': ('malasqat', '🏷️', ['ملصقات', 'لصق'], 'eNLhX5qBiAQ'),
+    'كهربائي مباني': ('kahraba', '⚡', ['كهربائي', 'كهرباء'], 'oethRGAJG30'),
+    'نجار': ('najjar', '🪚', ['نجارة', 'موبيليا'], 'USDIoWSw8AI'),
+    'سباك': ('sabak', '🚿', ['سباكة', 'مواسير'], 'Cgg7vdh_D6w'),
+    'ميكانيكي سيارات': ('mekaniki', '🔩', ['ميكانيكا', 'سيارات'], 'zEF8T_xivcU'),
+    'مبلط': ('muballet', '🔲', ['بلاط', 'سيراميك'], '3_jdgu-C3pQ'),
+    'لحام': ('laham', '🔥', ['لحام', 'حدادة لحام'], 'RIZM4qTvYqQ'),
+    'كهربائي سيارات': ('kahraba-sayarat', '🔌', ['كهرباء سيارات', 'بطارية'], 'Y9ehS730NMY'),
+    'خباز': ('khabbaz', '🥖', ['خبز', 'مخبز'], 'n23fy3wIrrQ'),
+    'دهان': ('dehan', '🎨', ['نقاش', 'دهانات', 'بوية'], 'hfsXwmzn4zc'),
+    'حداد': ('haddad', '🔨', ['حدادة', 'حدايد'], 'iGDU8JY13H0'),
+    'خياط ملابس رجالية': ('khiyat', '🧵', ['خياط', 'خياطة', 'تفصيل'], 'VbSqwe5-2-g'),
+    'فني تكييف وتبريد': ('takyeef', '❄️', ['تكييف', 'تبريد', 'HVAC'], 'mjyzmmaHjGE'),
+    'مليس': ('mallees', '🪣', ['مليس', 'مبيض محارة', 'محارة'], None),
+    'جزار': ('jazzar', '🥩', ['جزارة', 'لحوم'], None),
+}
+
+# ترتيب العرض: الأكثر مشاهدة على القناة الأول
+ORDER = ['tahmil', 'tabia', 'zarai', 'inshaat', 'warsha', 'tanzif', 'hallaq', 'tasnee',
+         'matbakh', 'sayeq', 'makhzan', 'bina', 'tahee', 'mudeef', 'malasqat', 'kahraba',
+         'najjar', 'sabak', 'mekaniki', 'muballet', 'laham', 'kahraba-sayarat', 'khabbaz',
+         'dehan', 'haddad', 'khiyat', 'takyeef', 'mallees', 'jazzar']
+
+# مهن ليها فيديو على القناة وبنك أسئلة لسه ما اتجهزش
+SOON = [
+    ('zarai', 'عامل زراعي', '🌱', ['زراعي', 'زراعة'], 'cYcWsl9Ka6s',
+     'الفحص المهني عامل زراعي في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية'),
+    ('bina', 'عامل بناء', '🧱', ['بناء', 'بنّاء'], 'SGndmRYN3DI',
+     'الفحص المهني عامل بناء في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية'),
+    ('sayeq', 'سائق خاص', '🚗', ['سائق', 'سواق'], 'QTHCXBqcBac',
+     'الفحص المهني سائق خاص في السعودية 2026 | التفويض والرخصة وكل حاجة عن المهنة'),
+]
+
+TITLES = {
+    'OOkn7EyhKw4': 'الفحص المهني عامل تحميل وتنزيل في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    '9utHUSeYeoQ': 'الفحص المهني عامل تعبئة وتغليف في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'y7hi94HjTog': 'الفحص المهني عامل إنشاءات ومباني في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'xR6zZAz6IrI': 'الفحص المهني عامل ورشة في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'XsXdNTQ7JLs': 'الفحص المهني عامل نظافة و تنظيف مكاتب و منشآت في السعودية 2026 | 50 سؤال تدريبي',
+    'YbNFlxOe9bo': 'الفحص المهني حلاق في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'Jg0YqrEt0aM': 'الفحص المهني عامل تصنيع في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'kmDpOZfoay8': 'الفحص المهني عامل مطبخ في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'bc2fUFe2do8': 'الفحص المهني أمين مخزن ومستودع ( عامل مخزن ) في السعودية 2026 | 50 سؤال تدريبي',
+    'QDdPLywrQz4': 'الفحص المهني طباخ (طاهي) في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'eEghhKXpv3E': 'الفحص المهني مضيف مطعم في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'eNLhX5qBiAQ': 'الفحص المهني عامل وضع ملصقات في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'oethRGAJG30': 'الفحص المهني كهربائي مباني (كهربائي) في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'USDIoWSw8AI': 'الفحص المهني نجار في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'Cgg7vdh_D6w': 'الفحص المهني سباك في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'zEF8T_xivcU': 'الفحص المهني ميكانيكي سيارات في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    '3_jdgu-C3pQ': 'الفحص المهني مبلط في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'RIZM4qTvYqQ': 'الفحص المهني لحام ( لَحَّامٌ ) في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'Y9ehS730NMY': 'الفحص المهني كهربائي سيارات في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'n23fy3wIrrQ': 'الفحص المهني خباز في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'hfsXwmzn4zc': 'الفحص المهني دهان (نقاش) في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'iGDU8JY13H0': 'الفحص المهني حداد في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'VbSqwe5-2-g': 'الفحص المهني خياط ملابس رجالية (خياط) في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية',
+    'mjyzmmaHjGE': 'الفحص المهني فني تكييف وتبريد ( ميكانيكي تدفئة وتهوية وتكييف ) في السعودية 2026 | 50 سؤال تدريبي',
+}
+
+data = json.load(open(SRC, encoding='utf-8'))
+by_name = {o['name']: o for o in data}
+
+occs = []
+for name, (oid, emoji, aliases, vid) in META.items():
+    src = by_name.get(name)
+    if not src:
+        print('MISSING BANK', name)
+        continue
+    qs = []
+    for q in src['questions'][:50]:
+        opts = [o.strip() for o in q['options']]
+        if not (0 <= q['correct'] < len(opts)):
+            continue
+        qs.append({'q': q['q'].strip(), 'o': opts, 'c': q['correct'], 'why': (q.get('why') or '').strip()})
+    occs.append({
+        'id': oid,
+        'name': name,
+        'emoji': emoji,
+        'aliases': aliases,
+        'video': ('https://www.youtube.com/watch?v=' + vid) if vid else None,
+        'videoId': vid,
+        'videoTitle': TITLES.get(vid, ''),
+        'questions': qs,
+    })
+
+for oid, name, emoji, aliases, vid, title in SOON:
+    occs.append({
+        'id': oid, 'name': name, 'emoji': emoji, 'aliases': aliases,
+        'video': 'https://www.youtube.com/watch?v=' + vid, 'videoId': vid,
+        'videoTitle': title, 'questions': [],
+    })
+
+# المهن الجاهزة الأول، واللي أسئلتها لسه بتتجهز في الآخر
+occs.sort(key=lambda o: (0 if len(o['questions']) >= 10 else 1,
+                         ORDER.index(o['id']) if o['id'] in ORDER else 999))
+
+payload = {'updated': '2025-12-15', 'channel': 'https://www.youtube.com/@AmelGahez',
+           'occupations': occs}
+js = 'window.DATA = ' + json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + ';\n'
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+open(OUT, 'w', encoding='utf-8').write(js)
+
+ready = [o for o in occs if len(o['questions']) >= 10]
+print('occupations:', len(occs), 'ready:', len(ready), 'questions:', sum(len(o['questions']) for o in occs))
+print('data.js size:', os.path.getsize(OUT))
+for o in occs:
+    print(f"  {o['id']:<16} {o['name']:<26} q={len(o['questions']):>2} video={'yes' if o['video'] else 'NO'}")
