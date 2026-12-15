@@ -73,6 +73,12 @@ PUBLISHED = {
 
 # مهن ليها فيديو على القناة وبنك أسئلة لسه ما اتجهزش
 # NOTE: جزار اتشالت من القائمة بقرار محمد 15 ديسمبر 2026 لحد ما الفيديو بتاعها ينشر.
+# بنوك المهن التلاتة (عامل زراعي/سائق خاص/عامل بناء) مكتوبة يدويًا ومحفوظة في banks_extra.json
+EXTRA_BANKS = {}
+_bx = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'banks_extra.json')
+if os.path.exists(_bx):
+    EXTRA_BANKS = json.load(open(_bx, encoding='utf-8'))
+
 SOON = [
     ('zarai', 'عامل زراعي', '🌱', ['زراعي', 'زراعة'], 'cYcWsl9Ka6s',
      'الفحص المهني عامل زراعي في السعودية 2026 | 50 سؤال تدريبي بالعامية المصرية'),
@@ -161,7 +167,7 @@ for oid, name, emoji, aliases, vid, title in SOON:
     occs.append({
         'id': oid, 'name': name, 'emoji': emoji, 'aliases': aliases,
         'video': 'https://www.youtube.com/watch?v=' + vid, 'videoId': vid,
-        'videoTitle': title, 'questions': [],
+        'videoTitle': title, 'questions': EXTRA_BANKS.get(name, []),
     })
 
 # المهن الجاهزة الأول، واللي أسئلتها لسه بتتجهز في الآخر
