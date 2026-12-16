@@ -17,6 +17,19 @@
   var el = function (id) { return document.getElementById(id); };
   var app = el('app');
 
+  /* ---------------- analytics (GoatCounter) ----------------
+     كل حدث بيتحول لمسار في لوحة العدّاد. لو سكربت العدّاد لسه مجاش، الحدث
+     بيتحفظ في طابور ويتشحن أول ما السكربت يحمّل. أي خطأ هنا مش بيأثر على البرنامج. */
+  function track(path, title) {
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({ path: path, title: title, event: true });
+      } else {
+        (window.__agTrackQueue = window.__agTrackQueue || []).push({ path: path, title: title });
+      }
+    } catch (e) {}
+  }
+
   /* ---------------- helpers ---------------- */
   function shuffle(arr) {
     var a = arr.slice();
@@ -107,6 +120,7 @@
     if (occ.video) {
       vc.hidden = false;
       vc.href = occ.video;
+      vc.onclick = function () { track('شاهد الفيديو · ' + occ.name, occ.name); };
       el('videoThumb').src = 'https://i.ytimg.com/vi/' + occ.videoId + '/hqdefault.jpg';
       el('videoThumb').alt = 'صورة فيديو ' + occ.name;
       el('videoTitle').textContent = occ.videoTitle || ('فيديو ' + occ.name);
@@ -133,6 +147,7 @@
     el('quizNote').hidden = !ready;
     el('watchFirst').hidden = !occ.video || !ready;
     show('occupation');
+    track('مهنة · ' + occ.name, occ.name);
   }
 
   /* ---------------- quiz ---------------- */
@@ -149,6 +164,7 @@
     state.idx = 0;
     state.answers = [];
     show('quiz');
+    track('بدأ الاختبار · ' + occ.name, occ.name);
     renderQuestion();
   }
 
@@ -265,6 +281,7 @@
 
     el('resultBody').innerHTML = html;
     show('result');
+    track('خلص الاختبار · ' + state.occ.name, state.occ.name);
     if (passed) confetti();
 
     el('retryBtn').onclick = startQuiz;
