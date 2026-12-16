@@ -66,9 +66,8 @@
 
   /* ---------------- welcome ---------------- */
   function initWelcome() {
-    var ready = DATA.occupations.filter(function (o) { return o.questions && o.questions.length >= 10; });
-    var total = ready.reduce(function (s, o) { return s + Math.min(QUESTIONS_PER_TEST, o.questions.length); }, 0);
-    el('welcomeCount').textContent = ar(ready.length) + ' مهنة جاهزة، و' + ar(total) + ' سؤال تدريب في البرنامج.';
+    // من غير أعداد إجمالية: البرنامج بيكبر كل ما تنزل مهنة جديدة على القناة
+    el('welcomeCount').textContent = 'البرنامج فيه مهن كتير، وبيزيد كل ما ينزل فيديو مهنة جديدة على القناة.';
   }
 
   /* ---------------- occupation list ---------------- */
