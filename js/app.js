@@ -2,6 +2,7 @@
   'use strict';
 
   var DATA = window.DATA || { occupations: [] };
+  var CHANNEL = DATA.channel || 'https://www.youtube.com/@AmelGahez';
   var PASS_RATIO = 0.7;          // 35 من 50
   var QUESTIONS_PER_TEST = 50;
 
@@ -328,6 +329,12 @@
       show('occupation');
     }
   }
+
+  // لينك القناة في الهيدر والفوتر وصفحة المهنة: مصدر واحد من البيانات
+  ['ytTop', 'ytFoot', 'occChannel'].forEach(function (id) {
+    var a = el(id);
+    if (a) a.href = CHANNEL;
+  });
 
   initWelcome();
   show('welcome');
