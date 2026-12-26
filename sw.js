@@ -1,6 +1,6 @@
 /* عامل جاهز — service worker
    بيخلي البرنامج يفتح من غير نت بعد أول زيارة. */
-const CACHE = 'amel-gahez-v21';
+const CACHE = 'amel-gahez-v22';
 const ASSETS = [
   './',
   './index.html',
