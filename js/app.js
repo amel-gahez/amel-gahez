@@ -31,6 +31,17 @@
     } catch (e) {}
   }
 
+  /* حدث «أول مرة» لكل متصفح: علامة بسيطة في localStorage (قيمة true)،
+     بيتسجل مرة واحدة بس ومن غير أي معرّف شخصي. */
+  function firstOnce(event) {
+    try {
+      var key = 'ag.first.' + event;
+      if (localStorage.getItem(key) === 'true') return;
+      localStorage.setItem(key, 'true');
+      track('first-' + event, event);
+    } catch (e) {}
+  }
+
   /* ---------------- helpers ---------------- */
   function shuffle(arr) {
     var a = arr.slice();
@@ -148,6 +159,7 @@
     el('watchFirst').hidden = !occ.video || !ready;
     show('occupation');
     track('مهنة · ' + occ.name, occ.name);
+    firstOnce('occupation');
   }
 
   /* ---------------- quiz ---------------- */
@@ -165,6 +177,7 @@
     state.answers = [];
     show('quiz');
     track('بدأ الاختبار · ' + occ.name, occ.name);
+    firstOnce('test-start');
     renderQuestion();
   }
 
@@ -282,6 +295,7 @@
     el('resultBody').innerHTML = html;
     show('result');
     track('خلص الاختبار · ' + state.occ.name, state.occ.name);
+    firstOnce('test-finish');
     if (passed) confetti();
 
     el('retryBtn').onclick = startQuiz;
