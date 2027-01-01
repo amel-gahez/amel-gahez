@@ -269,3 +269,14 @@ a{color:var(--green)}
   display:inline-block;margin:-6px 0 14px;padding:5px 10px;border-radius:999px;
   background:var(--gold-soft);color:#7A4B00;border:1px solid #EBD9AE;font-size:13px;
 }
+
+/* ---------- تقدم الاختبار + الاستكمال + الاختبار السريع ---------- */
+.quiz-left{margin-top:2px;text-align:end}
+.pause-card{
+  margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;display:grid;gap:10px;box-shadow:0 2px 8px rgba(15,81,56,.05);
+}
+.pause-card h2{margin:0}
+.resume-card{margin-top:14px}
+.resume-card h2{margin:0 0 6px}
+#quickQuizBtn{margin-top:10px}
