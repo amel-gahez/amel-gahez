@@ -5,6 +5,8 @@
   var CHANNEL = DATA.channel || 'https://www.youtube.com/@AmelGahez';
   var PASS_RATIO = 0.7;          // 35 من 50
   var QUESTIONS_PER_TEST = 50;
+  var QUICK_COUNT = 10;
+  var PROG_KEY = 'ag.progress';
 
   var state = {
     screen: 'welcome',
@@ -12,7 +14,9 @@
     qs: [],
     idx: 0,
     answers: [],
-    answered: false
+    answered: false,
+    mode: 'full',
+    paused10: false
   };
 
   var el = function (id) { return document.getElementById(id); };
@@ -42,6 +46,37 @@
     } catch (e) {}
   }
 
+  /* ---------------- حفظ التقدم ----------------
+     بنحفظ المهنة ونوع الاختبار والأسئلة والإجابات ورقم السؤال في localStorage
+     عشان لو القفل الصفحة أو رجع تاني يكمّل من نفس المكان. مفيش أي بيانات
+     شخصية، ومفيش أي حاجة بتتبعت لسيرفر. */
+  function saveProgress() {
+    try {
+      if (!state.occ || !state.qs.length) return;
+      localStorage.setItem(PROG_KEY, JSON.stringify({
+        v: 1,
+        occ: state.occ.id,
+        mode: state.mode,
+        idx: state.idx,
+        answers: state.answers,
+        qs: state.qs,
+        paused10: !!state.paused10
+      }));
+    } catch (e) {}
+  }
+  function readProgress() {
+    try {
+      var raw = localStorage.getItem(PROG_KEY);
+      if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (!p || !p.occ || !p.qs || !p.qs.length) return null;
+      return p;
+    } catch (e) { return null; }
+  }
+  function clearProgress() {
+    try { localStorage.removeItem(PROG_KEY); } catch (e) {}
+  }
+
   /* ---------------- helpers ---------------- */
   function shuffle(arr) {
     var a = arr.slice();
@@ -65,6 +100,13 @@
   }
   function setBest(id, score) {
     if (score > bestOf(id)) localStorage.setItem('ag.best.' + id, String(score));
+  }
+  function best10Of(id) {
+    var v = parseInt(localStorage.getItem('ag.best10.' + id) || '0', 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function setBest10(id, score) {
+    if (score > best10Of(id)) localStorage.setItem('ag.best10.' + id, String(score));
   }
 
   function show(name) {
@@ -117,6 +159,12 @@
     var occ = DATA.occupations.filter(function (o) { return o.id === id; })[0];
     if (!occ) return;
     state.occ = occ;
+    renderOccupation(occ);
+    track('مهنة · ' + occ.name, occ.name);
+    firstOnce('occupation');
+  }
+
+  function renderOccupation(occ) {
     el('occTitle').textContent = occ.name;
 
     var ready = occ.questions && occ.questions.length >= 10;
@@ -157,16 +205,42 @@
     el('soonNote').hidden = ready;
     el('quizNote').hidden = !ready;
     el('watchFirst').hidden = !occ.video || !ready;
+
+    // الاختبار السريع (10 أسئلة) من نفس بنك الأسئلة
+    var quickBtn = el('quickQuizBtn');
+    var canQuick = ready && occ.questions.length >= QUICK_COUNT;
+    quickBtn.hidden = !canQuick;
+    if (canQuick) {
+      var b10 = best10Of(occ.id);
+      quickBtn.textContent = 'اختبار سريع (' + ar(QUICK_COUNT) + ' أسئلة)' + (b10 ? ' · أحسن نتيجة ' + ar(b10) + '/' + ar(QUICK_COUNT) : '');
+    } else {
+      quickBtn.textContent = '';
+    }
+
+    // لو فيه اختبار مش مكمل لنفس المهنة: بانر واضح يكمّل أو يبدأ من الأول
+    var saved = readProgress();
+    var rc = el('resumeCard');
+    var savedAnswered = saved ? (saved.answers || []).filter(function (a) { return !!a; }).length : 0;
+    if (saved && saved.occ === occ.id && saved.qs && saved.qs.length && saved.idx < saved.qs.length && (saved.idx > 0 || savedAnswered > 0)) {
+      var totalSaved = saved.qs.length;
+      var kind = saved.mode === 'quick' ? 'الاختبار السريع' : 'الاختبار';
+      el('resumeText').textContent = 'وقفت في ' + kind + ' عند سؤال ' + ar(saved.idx + 1) + ' من ' + ar(totalSaved) + '. تحب تكمّل من هناك، ولا تبدأ من الأول؟';
+      el('resumeBtn').textContent = 'كمّل من سؤال ' + ar(saved.idx + 1);
+      rc.hidden = false;
+    } else {
+      rc.hidden = true;
+    }
+
     show('occupation');
-    track('مهنة · ' + occ.name, occ.name);
-    firstOnce('occupation');
   }
 
   /* ---------------- quiz ---------------- */
-  function startQuiz() {
+  function startQuiz(mode) {
     var occ = state.occ;
     if (!occ) return;
-    var pool = shuffle(occ.questions).slice(0, QUESTIONS_PER_TEST);
+    var kind = (mode === 'quick') ? 'quick' : 'full';
+    var count = Math.min(kind === 'quick' ? QUICK_COUNT : QUESTIONS_PER_TEST, occ.questions.length);
+    var pool = shuffle(occ.questions).slice(0, count);
     state.qs = pool.map(function (q) {
       var idxs = shuffle(q.o.map(function (_, i) { return i; }));
       var opts = idxs.map(function (i) { return q.o[i]; });
@@ -175,19 +249,54 @@
     });
     state.idx = 0;
     state.answers = [];
+    state.mode = kind;
+    state.paused10 = false;
     show('quiz');
-    track('بدأ الاختبار · ' + occ.name, occ.name);
+    track((kind === 'quick' ? 'بدأ الاختبار السريع · ' : 'بدأ الاختبار · ') + occ.name, occ.name);
     firstOnce('test-start');
+    saveProgress();
     renderQuestion();
+  }
+
+  function resumeQuiz() {
+    var p = readProgress();
+    if (!p) { renderOccupation(state.occ); return; }
+    var occ = DATA.occupations.filter(function (o) { return o.id === p.occ; })[0];
+    if (!occ) { clearProgress(); return; }
+    state.occ = occ;
+    state.mode = (p.mode === 'quick') ? 'quick' : 'full';
+    state.qs = p.qs;
+    state.idx = Math.min(p.idx || 0, p.qs.length - 1);
+    state.answers = (p.answers || []).slice();
+    state.paused10 = !!p.paused10;
+    show('quiz');
+    if (state.paused10 && state.idx === 10 && countAnswered() === 10) {
+      showPause();
+    } else {
+      renderQuestion();
+    }
+  }
+
+  function countAnswered() {
+    return state.answers.filter(function (a) { return !!a; }).length;
   }
 
   function renderQuestion() {
     var q = state.qs[state.idx];
     state.answered = false;
 
-    el('progressFill').style.width = ((state.idx) / state.qs.length * 100) + '%';
+    el('pauseCard').hidden = true;
+    el('qText').hidden = false;
+    el('qOptions').hidden = false;
+    el('quizActions').hidden = false;
+    el('qReview').hidden = true;
+    el('nextBtn').hidden = true;
+
+    el('progressFill').style.width = (state.idx / state.qs.length * 100) + '%';
     el('qCounter').textContent = 'سؤال ' + ar(state.idx + 1) + ' من ' + ar(state.qs.length);
-    var right = state.answers.filter(function (a) { return a.correct; }).length;
+    var left = state.qs.length - state.idx - 1;
+    el('qLeft').textContent = left > 0 ? ('فاضل ' + ar(left) + ' سؤال') : 'ده آخر سؤال';
+    var right = state.answers.filter(function (a) { return a && a.correct; }).length;
     el('qScore').textContent = 'صح: ' + ar(right);
     el('qText').textContent = q.q;
     el('qExtra').hidden = !q.extra;
@@ -203,32 +312,43 @@
     el('nextBtn').textContent = (state.idx === state.qs.length - 1) ? 'شوف نتيجتك' : 'السؤال اللي بعده';
     el('quitBtn').hidden = false;
     window.scrollTo(0, 0);
+
+    // استكمال بعد قفل الصفحة: لو السؤال ده متجاوب قبل كده، نرجّع شكله زي ما كان
+    if (state.answers.length > state.idx && state.answers[state.idx]) {
+      paintAnswer(state.answers[state.idx]);
+    }
   }
 
   function answer(i) {
     if (state.answered) return;
+    var q = state.qs[state.idx];
+    var rec = { i: i, c: q.c, correct: (i === q.c), q: q.q, o: q.o, why: q.why };
+    state.answers[state.idx] = rec;
+    paintAnswer(rec);
+    saveProgress();
+  }
+
+  function paintAnswer(rec) {
     state.answered = true;
     var q = state.qs[state.idx];
-    var correct = (i === q.c);
-    state.answers.push({ i: i, c: q.c, correct: correct, q: q.q, o: q.o, why: q.why });
-
     var buttons = el('qOptions').querySelectorAll('.option');
     Array.prototype.forEach.call(buttons, function (b) {
       var bi = parseInt(b.getAttribute('data-i'), 10);
       b.classList.add('locked');
       if (bi === q.c) b.classList.add('right');
-      if (bi === i && !correct) b.classList.add('wrong');
-      if (bi === i) b.classList.add('chosen');
+      if (bi === rec.i && !rec.correct) b.classList.add('wrong');
+      if (bi === rec.i) b.classList.add('chosen');
     });
 
     var head = el('reviewHead');
-    head.className = 'review-head ' + (correct ? 'ok' : 'bad');
-    head.textContent = correct ? 'إجابة صح ✓' : 'إجابة غلط ✕ · الصح: ' + ['أ', 'ب', 'ج', 'د', 'هـ'][q.c];
+    head.className = 'review-head ' + (rec.correct ? 'ok' : 'bad');
+    head.textContent = rec.correct ? 'إجابة صح ✓' : 'إجابة غلط ✕ · الصح: ' + ['أ', 'ب', 'ج', 'د', 'هـ'][q.c];
     el('reviewWhy').textContent = q.why || '';
     el('qReview').hidden = false;
     el('nextBtn').hidden = false;
+    el('nextBtn').textContent = (state.idx === state.qs.length - 1) ? 'شوف نتيجتك' : 'السؤال اللي بعده';
 
-    var right = state.answers.filter(function (a) { return a.correct; }).length;
+    var right = state.answers.filter(function (a) { return a && a.correct; }).length;
     el('qScore').textContent = 'صح: ' + ar(right);
     el('nextBtn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -236,31 +356,76 @@
   function next() {
     if (state.idx < state.qs.length - 1) {
       state.idx++;
+      // وقفة بعد أول 10 أسئلة في الاختبار الكامل
+      if (state.mode === 'full' && state.idx === 10 && !state.paused10) {
+        showPause();
+        return;
+      }
+      saveProgress();
       renderQuestion();
     } else {
-      finish();
+      finish({ partial: false });
     }
   }
 
+  function showPause() {
+    state.paused10 = true;
+    var left = state.qs.length - state.idx;
+    el('pauseTitle').textContent = 'خلّصت أول ' + ar(state.idx) + ' أسئلة';
+    el('pauseText').textContent = 'تحب تكمّل لآخر الاختبار (فاضل ' + ar(left) + ' سؤال)، ولا تشوف نتيجتك على اللي حلته لحد دلوقتي؟';
+    el('qText').hidden = true;
+    el('qExtra').hidden = true;
+    el('qOptions').hidden = true;
+    el('qReview').hidden = true;
+    el('quizActions').hidden = true;
+    el('pauseCard').hidden = false;
+    el('progressFill').style.width = (state.idx / state.qs.length * 100) + '%';
+    el('qCounter').textContent = 'سؤال ' + ar(state.idx + 1) + ' من ' + ar(state.qs.length);
+    el('qLeft').textContent = 'فاضل ' + ar(left) + ' سؤال';
+    saveProgress();
+    window.scrollTo(0, 0);
+  }
+
   /* ---------------- result ---------------- */
-  function finish() {
-    var total = state.qs.length;
-    var score = state.answers.filter(function (a) { return a.correct; }).length;
+  function finish(opts) {
+    opts = opts || {};
+    var partial = !!opts.partial;
+    var answered = state.answers.filter(function (a) { return !!a; });
+    var total = partial ? answered.length : state.qs.length;
+    var score = answered.filter(function (a) { return a.correct; }).length;
     var passMark = Math.round(PASS_RATIO * total);
-    var passed = score >= passMark;
-    var mistakes = state.answers.filter(function (a) { return !a.correct; });
-    setBest(state.occ.id, score);
+    var passed = total > 0 && score >= passMark;
+    var mistakes = answered.filter(function (a) { return !a.correct; });
+    var isQuick = (state.mode === 'quick');
+
+    if (!partial) {
+      if (isQuick) { setBest10(state.occ.id, score); } else { setBest(state.occ.id, score); }
+      clearProgress();
+    }
 
     var letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
     var html = '';
 
+    var subText;
+    if (partial) {
+      subText = 'دي نتيجتك على أول ' + ar(total) + ' أسئلة من ' + ar(state.qs.length) + '. تقدر تكمّل من سؤال ' + ar(state.idx + 1) + ' في أي وقت.';
+    } else if (isQuick) {
+      subText = 'اختبار سريع على ' + ar(total) + ' أسئلة عشان تشوف مستواك بسرعة. لو عايز تدريب كامل، جرّب اختبار الـ' + ar(Math.min(QUESTIONS_PER_TEST, state.occ.questions.length)) + ' سؤال.';
+    } else if (passed) {
+      subText = 'عديت التدريب في ' + esc(state.occ.name) + '. لو عايز تتطمن أكتر، راجع النقط اللي تحت وبعدين جرّب تاني.';
+    } else {
+      subText = 'لسه محتاج مراجعة في ' + esc(state.occ.name) + '. شوف أخطاءك تحت، وارجع للفيديو، وبعدين جرّب تاني.';
+    }
+
     html += '<div class="result-hero">' +
       '<div class="result-badge ' + (passed ? 'pass celebrate' : 'fail') + '">' + (passed ? '✓' : '!') + '</div>' +
       '<p class="result-score ' + (passed ? '' : 'fail') + '">' + ar(score) + ' من ' + ar(total) + '</p>' +
-      '<p class="result-sub">' + (passed
-        ? 'عديت التدريب في ' + esc(state.occ.name) + '. لو عايز تتطمن أكتر، راجع النقط اللي تحت وبعدين جرّب تاني.'
-        : 'لسه محتاج مراجعة في ' + esc(state.occ.name) + '. شوف أخطاءك تحت، وارجع للفيديو، وبعدين جرّب تاني.') + '</p>' +
+      '<p class="result-sub">' + subText + '</p>' +
       '</div>';
+
+    if (isQuick && !partial) {
+      html += '<p class="tiny" style="text-align:center;margin:-6px 0 14px">اختبار سريع (' + ar(total) + ' أسئلة) — النتيجة دي مش نتيجة الاختبار الكامل.</p>';
+    }
 
     html += '<div class="card"><h2>إيه معنى النتيجة دي</h2>' +
       '<p style="margin:0" class="tiny">النجاح في التدريب عندنا ' + ar(passMark) + ' من ' + ar(total) +
@@ -287,18 +452,37 @@
       (state.occ.video ? '<p style="margin:12px 0 0"><a class="ylink" href="' + esc(state.occ.video) + '" target="_blank" rel="noopener">▶ اتفرج على فيديو ' + esc(state.occ.name) + ' على يوتيوب</a></p>' : '') +
       '</div>';
 
-    html += '<div class="quiz-actions">' +
-      '<button class="btn primary big" id="retryBtn">جرّب تاني</button>' +
-      '<button class="btn ghost" id="otherOccBtn">اختار مهنة تانية</button>' +
+    html += '<div class="quiz-actions">';
+    if (partial) {
+      html += '<button class="btn primary big" id="continueBtn">كمّل الاختبار من سؤال ' + ar(state.idx + 1) + '</button>';
+    } else {
+      html += '<button class="btn primary big" id="retryBtn">جرّب تاني</button>';
+      if (isQuick) {
+        html += '<button class="btn gold" id="fullBtn">الاختبار الكامل (' + ar(Math.min(QUESTIONS_PER_TEST, state.occ.questions.length)) + ' سؤال)</button>';
+      }
+    }
+    html += '<button class="btn ghost" id="otherOccBtn">اختار مهنة تانية</button>' +
       '</div>';
 
     el('resultBody').innerHTML = html;
     show('result');
-    track('خلص الاختبار · ' + state.occ.name, state.occ.name);
-    firstOnce('test-finish');
-    if (passed) confetti();
+    if (partial) {
+      track('نتيجة مؤقتة · ' + state.occ.name, state.occ.name);
+    } else if (isQuick) {
+      track('خلص الاختبار السريع · ' + state.occ.name, state.occ.name);
+      firstOnce('test-finish');
+    } else {
+      track('خلص الاختبار · ' + state.occ.name, state.occ.name);
+      firstOnce('test-finish');
+    }
+    if (passed && !partial) confetti();
 
-    el('retryBtn').onclick = startQuiz;
+    var continueBtn = el('continueBtn');
+    if (continueBtn) continueBtn.onclick = function () { show('quiz'); renderQuestion(); };
+    var retryBtn = el('retryBtn');
+    if (retryBtn) retryBtn.onclick = function () { startQuiz(state.mode); };
+    var fullBtn = el('fullBtn');
+    if (fullBtn) fullBtn.onclick = function () { startQuiz('full'); };
     el('otherOccBtn').onclick = function () { show('occupations'); renderOccList(''); };
   }
 
@@ -330,17 +514,25 @@
     if (btn) openOccupation(btn.getAttribute('data-occ'));
   });
   el('occSearch').addEventListener('input', function (e) { renderOccList(e.target.value); });
-  el('startQuizBtn').onclick = startQuiz;
+  el('startQuizBtn').onclick = function () { startQuiz('full'); };
+  el('quickQuizBtn').onclick = function () { startQuiz('quick'); };
   el('qOptions').addEventListener('click', function (e) {
     var btn = e.target.closest('.option');
     if (btn) answer(parseInt(btn.getAttribute('data-i'), 10));
   });
   el('nextBtn').onclick = next;
   el('quitBtn').onclick = confirmQuit;
+  el('pauseContinue').onclick = function () { renderQuestion(); };
+  el('pauseResult').onclick = function () { finish({ partial: true }); };
+  el('resumeBtn').onclick = resumeQuiz;
+  el('restartBtn').onclick = function () {
+    clearProgress();
+    if (state.occ) renderOccupation(state.occ);
+  };
 
   function confirmQuit() {
-    if (window.confirm('تطلع من الاختبار؟ إجاباتك هتضيع.')) {
-      show('occupation');
+    if (window.confirm('تطلع من الاختبار؟ تقدمك محفوظ، وهتلاقي زرار «كمّل» في صفحة المهنة لما ترجع.')) {
+      if (state.occ) renderOccupation(state.occ); else show('occupation');
     }
   }
 
@@ -354,7 +546,15 @@
   show('welcome');
 
   // hook صغير للتشخيص والتجربة الآلية (مش بيأثر على الاستخدام)
-  window.__AG = { state: state, startQuiz: startQuiz, openOccupation: openOccupation };
+  window.__AG = {
+    state: state,
+    startQuiz: startQuiz,
+    openOccupation: openOccupation,
+    resumeQuiz: resumeQuiz,
+    renderQuestion: renderQuestion,
+    finish: finish,
+    saveProgress: saveProgress
+  };
 
   /* ---------------- PWA ---------------- */
   if ('serviceWorker' in navigator) {
