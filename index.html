@@ -144,6 +144,15 @@
 
     <div class="card" id="bestCard" hidden></div>
 
+    <div class="card resume-card" id="resumeCard" hidden>
+      <h2>عندك اختبار مش مكمل</h2>
+      <p class="muted" id="resumeText"></p>
+      <div class="quiz-actions">
+        <button class="btn primary big" id="resumeBtn">كمّل</button>
+        <button class="btn ghost" id="restartBtn">ابدأ من الأول</button>
+      </div>
+    </div>
+
     <div class="soon-note" id="soonNote" hidden>
       <strong>الأسئلة لسه بتتجهز</strong>
       <span>شوف الفيديو دلوقتي، وأول ما الأسئلة تنزل هتلاقيها هنا.</span>
@@ -163,6 +172,7 @@
     </div>
 
     <button class="btn primary big" id="startQuizBtn">ابدأ الاختبار</button>
+    <button class="btn ghost" id="quickQuizBtn" hidden>اختبار سريع (10 أسئلة)</button>
     <p class="tiny" id="quizNote">الأسئلة تدريب مش رسمية. تقدر تعيد الاختبار كذا مرة.</p>
   </section>
 
@@ -171,6 +181,7 @@
     <div class="quiz-top">
       <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
       <div class="quiz-count"><span id="qCounter"></span><span id="qScore"></span></div>
+      <div class="quiz-left tiny" id="qLeft"></div>
     </div>
     <h2 class="question" id="qText"></h2>
     <p class="extra-note" id="qExtra" hidden>سؤال إضافي من عندنا، مش من فيديو المهنة</p>
@@ -179,9 +190,16 @@
       <div class="review-head" id="reviewHead"></div>
       <div class="review-why" id="reviewWhy"></div>
     </div>
-    <div class="quiz-actions">
+    <div class="quiz-actions" id="quizActions">
       <button class="btn primary big" id="nextBtn" hidden>السؤال اللي بعده</button>
       <button class="quit" id="quitBtn">اطلع من الاختبار</button>
+    </div>
+
+    <div class="pause-card" id="pauseCard" hidden>
+      <h2 id="pauseTitle">خلّصت أول 10 أسئلة</h2>
+      <p class="muted" id="pauseText"></p>
+      <button class="btn primary big" id="pauseContinue">كمّل الاختبار</button>
+      <button class="btn ghost" id="pauseResult">شوف نتيجتي دلوقتي</button>
     </div>
   </section>
 
